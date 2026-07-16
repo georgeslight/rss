@@ -18,6 +18,7 @@
         buildInputs = with pkgs; [
           go
           pkgs-unstable.bootdev-cli
+          postgresql
         ];
 
         shellHook = ''
