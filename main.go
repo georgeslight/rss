@@ -1,11 +1,17 @@
 package main
 
 import (
+	"context"
+	"database/sql"
 	"fmt"
 	"log"
 	"os"
+	"time"
 
 	"codeberg.org/ligeros/rss/internal/config"
+	"codeberg.org/ligeros/rss/internal/database"
+	"github.com/google/uuid"
+	_ "github.com/lib/pq"
 )
 
 type commands struct {
@@ -18,8 +24,11 @@ type command struct {
 }
 
 type state struct {
+	db  *database.Queries
 	cfg *config.Config
 }
+
+const dbURL = "postgres://localhost/rss?sslmode=disable"
 
 // runs a given command with the provided state if it exists
 func (c *commands) run(s *state, cmd command) error {
@@ -33,6 +42,34 @@ func (c *commands) run(s *state, cmd command) error {
 // registers a new handler function for a command name
 func (c *commands) register(name string, f func(*state, command) error) {
 	c.handlerFunctions[name] = f
+}
+
+func handlerRegister(s *state, cmd command) error {
+	if len(cmd.args) != 1 {
+		return fmt.Errorf("the 'register' handler expects a single argument, the username")
+	}
+	in := cmd.args[0]
+
+	existingUser, err := s.db.GetUser(context.Background(), in)
+	if err != nil {
+		return err
+	}
+	if existingUser.ID != uuid.Nil {
+		fmt.Fprintf(os.Stderr, "error user '%s' already exists\n", in)
+		os.Exit(1)
+	}
+
+	newUser := database.CreateUserParams{
+		ID:        uuid.New(),
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+		Name:      in,
+	}
+	_, err = s.db.CreateUser(context.Background(), newUser)
+	if err != nil {
+		return err
+	}
+	return nil
 }
 
 func handlerLogin(s *state, cmd command) error {
@@ -51,9 +88,14 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	s := state{cfg: config}
+	db, err := sql.Open("postgres", dbURL)
+	if err != nil {
+		log.Fatal(err)
+	}
+	s := state{cfg: config, db: database.New(db)}
 	cmds := commands{handlerFunctions: make(map[string]func(*state, command) error)}
 	cmds.register("login", handlerLogin)
+	cmds.register("register", handlerRegister)
 
 	if len(os.Args) < 2 {
 		fmt.Fprintln(os.Stderr, "error: not enough arguments")
@@ -61,8 +103,8 @@ func main() {
 	}
 
 	cmd := command{
-		name: os.Args[1], // "login"
-		args: os.Args[2:], // ["alice"]
+		name: os.Args[1],
+		args: os.Args[2:],
 	}
 	if err := cmds.run(&s, cmd); err != nil {
 		fmt.Fprintln(os.Stderr, err)
