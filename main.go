@@ -50,24 +50,19 @@ func handlerRegister(s *state, cmd command) error {
 	}
 	in := cmd.args[0]
 
-	existingUser, err := s.db.GetUser(context.Background(), in)
-	if err != nil {
-		return err
-	}
-	if existingUser.ID != uuid.Nil {
-		fmt.Fprintf(os.Stderr, "error user '%s' already exists\n", in)
-		os.Exit(1)
-	}
-
 	newUser := database.CreateUserParams{
 		ID:        uuid.New(),
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 		Name:      in,
 	}
-	_, err = s.db.CreateUser(context.Background(), newUser)
+	_, err := s.db.CreateUser(context.Background(), newUser)
 	if err != nil {
-		return err
+		return fmt.Errorf("error creating user %s: %w", in, err)
+	}
+	
+	if err := s.cfg.SetUser(in); err != nil {
+		return fmt.Errorf("error setting user %s: %w", in, err)
 	}
 	return nil
 }
@@ -75,6 +70,11 @@ func handlerRegister(s *state, cmd command) error {
 func handlerLogin(s *state, cmd command) error {
 	if len(cmd.args) != 1 {
 		return fmt.Errorf("the 'login' handler expects a single argument, the username")
+	}
+	in := cmd.args[0]
+	existingUser, err := s.db.GetUser(context.Background(), in)
+	if err != nil || existingUser.ID == uuid.Nil {
+		os.Exit(1)
 	}
 	if err := s.cfg.SetUser(cmd.args[0]); err != nil {
 		return err
