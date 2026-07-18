@@ -2,7 +2,7 @@ package config
 
 import (
 	"encoding/json"
-	"path"
+	"path/filepath"
 	"fmt"
 	"io"
 	"os"
@@ -17,11 +17,7 @@ const configFileName = ".rssconfig.json"
 
 func (c *Config) SetUser(name string) error {
 	c.CurrentUserName = name
-	err := write(c)
-	if err != nil {
-		return err
-	}
-	return nil
+	return write(c)
 }
 
 func Read() (*Config, error) {
@@ -52,7 +48,7 @@ func getConfigFilePath() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("error getting home dir: %w", err)
 	}
-	return path.Join(homeDir, configFileName) , nil
+	return filepath.Join(homeDir, configFileName) , nil
 }
 
 func write(c *Config) error {

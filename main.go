@@ -28,8 +28,6 @@ type state struct {
 	cfg *config.Config
 }
 
-const dbURL = "postgres://localhost/rss?sslmode=disable"
-
 // runs a given command with the provided state if it exists
 func (c *commands) run(s *state, cmd command) error {
 	handler, ok := c.handlerFunctions[cmd.name]
@@ -64,6 +62,7 @@ func handlerRegister(s *state, cmd command) error {
 	if err := s.cfg.SetUser(in); err != nil {
 		return fmt.Errorf("error setting user %s: %w", in, err)
 	}
+	fmt.Printf("user %s registered", in)
 	return nil
 }
 
@@ -72,27 +71,27 @@ func handlerLogin(s *state, cmd command) error {
 		return fmt.Errorf("the 'login' handler expects a single argument, the username")
 	}
 	in := cmd.args[0]
-	existingUser, err := s.db.GetUser(context.Background(), in)
-	if err != nil || existingUser.ID == uuid.Nil {
-		os.Exit(1)
+	
+	if _, err := s.db.GetUser(context.Background(), in); err != nil {
+		return fmt.Errorf("user %s not found: %w", in, err)
 	}
-	if err := s.cfg.SetUser(cmd.args[0]); err != nil {
-		return err
+	if err := s.cfg.SetUser(in); err != nil {
+		return fmt.Errorf("error login user %s: %w", in, err)
 	}
-	fmt.Printf("user set to %s\n", cmd.args[0])
+	fmt.Printf("user set to %s\n", in)
 	return nil
 }
 
 func main() {
-	config, err := config.Read()
+	cfg, err := config.Read()
 	if err != nil {
 		log.Fatal(err)
 	}
-	db, err := sql.Open("postgres", dbURL)
+	db, err := sql.Open("postgres", cfg.DbUrl)
 	if err != nil {
 		log.Fatal(err)
 	}
-	s := state{cfg: config, db: database.New(db)}
+	s := state{cfg: cfg, db: database.New(db)}
 	cmds := commands{handlerFunctions: make(map[string]func(*state, command) error)}
 	cmds.register("login", handlerLogin)
 	cmds.register("register", handlerRegister)
