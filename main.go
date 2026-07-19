@@ -42,6 +42,13 @@ func (c *commands) register(name string, f func(*state, command) error) {
 	c.handlerFunctions[name] = f
 }
 
+func handlerReset(s *state, cmd command) error {
+	if len(cmd.args) != 0 {
+		return fmt.Errorf("the 'reset' handler does not accepts arguments")
+	}
+	return s.db.DeleteAllUsers(context.Background())
+}
+
 func handlerRegister(s *state, cmd command) error {
 	if len(cmd.args) != 1 {
 		return fmt.Errorf("the 'register' handler expects a single argument, the username")
@@ -95,6 +102,7 @@ func main() {
 	cmds := commands{handlerFunctions: make(map[string]func(*state, command) error)}
 	cmds.register("login", handlerLogin)
 	cmds.register("register", handlerRegister)
+	cmds.register("reset", handlerReset)
 
 	if len(os.Args) < 2 {
 		fmt.Fprintln(os.Stderr, "error: not enough arguments")

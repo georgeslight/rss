@@ -11,3 +11,7 @@ RETURNING *;
 -- name: GetUser :one
 SELECT * FROM users as u
 WHERE u.name = $1;
+
+-- name: DeleteAllUsers :exec
+DELETE FROM users;
+
