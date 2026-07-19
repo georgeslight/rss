@@ -42,6 +42,25 @@ func (c *commands) register(name string, f func(*state, command) error) {
 	c.handlerFunctions[name] = f
 }
 
+func handlerListUsers(s *state, cmd command) error {
+	if len(cmd.args) != 0 {
+		return fmt.Errorf("the 'reset' handler does not accepts arguments")
+	}
+
+	users, err := s.db.GetUsers(context.Background())
+	if err != nil {
+		return fmt.Errorf("error listing users: %w", err)
+	}
+	for _, u := range users {
+		if u.Name == s.cfg.CurrentUserName {
+			fmt.Printf("* %s (current)\n", u.Name)
+		} else {
+			fmt.Printf("* %s\n", u.Name)
+		}
+	}
+	return nil
+}
+
 func handlerReset(s *state, cmd command) error {
 	if len(cmd.args) != 0 {
 		return fmt.Errorf("the 'reset' handler does not accepts arguments")
@@ -65,11 +84,11 @@ func handlerRegister(s *state, cmd command) error {
 	if err != nil {
 		return fmt.Errorf("error creating user %s: %w", in, err)
 	}
-	
+
 	if err := s.cfg.SetUser(in); err != nil {
 		return fmt.Errorf("error setting user %s: %w", in, err)
 	}
-	fmt.Printf("user %s registered", in)
+	fmt.Printf("user %s registered\n", in)
 	return nil
 }
 
@@ -78,7 +97,7 @@ func handlerLogin(s *state, cmd command) error {
 		return fmt.Errorf("the 'login' handler expects a single argument, the username")
 	}
 	in := cmd.args[0]
-	
+
 	if _, err := s.db.GetUser(context.Background(), in); err != nil {
 		return fmt.Errorf("user %s not found: %w", in, err)
 	}
@@ -103,6 +122,7 @@ func main() {
 	cmds.register("login", handlerLogin)
 	cmds.register("register", handlerRegister)
 	cmds.register("reset", handlerReset)
+	cmds.register("users", handlerListUsers)
 
 	if len(os.Args) < 2 {
 		fmt.Fprintln(os.Stderr, "error: not enough arguments")
