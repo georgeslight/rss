@@ -100,6 +100,27 @@ func unescapeFeed(feed *RSSFeed) *RSSFeed {
 	return feed
 }
 
+func handlerAddFeed(s *state, cmd command) error {
+	if len(cmd.args) != 2 {
+		return fmt.Errorf("the 'addfeed' handler takes two arguments, name and url")
+	}
+	currentUser, err := s.db.GetUser(context.Background(), s.cfg.CurrentUserName)
+	if err != nil {
+		return err
+	}
+
+	newFeed := database.CreateFeedParams{
+		ID:        uuid.New(),
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+		Name:      cmd.args[0],
+		Url:       cmd.args[1],
+		UserID:    currentUser.ID,
+	}
+	s.db.CreateFeed(context.Background(), newFeed)
+	return nil
+}
+
 func handlerAgg(s *state, cmd command) error {
 	if len(cmd.args) != 0 {
 		return fmt.Errorf("the 'agg' handler does not accepts arguments")
@@ -196,6 +217,7 @@ func main() {
 	cmds.register("reset", handlerReset)
 	cmds.register("users", handlerListUsers)
 	cmds.register("agg", handlerAgg)
+	cmds.register("addfeed", handlerAddFeed)
 
 	if len(os.Args) < 2 {
 		fmt.Fprintln(os.Stderr, "error: not enough arguments")
