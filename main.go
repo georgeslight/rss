@@ -62,16 +62,12 @@ func (c *commands) register(name string, f func(*state, command) error) {
 	c.handlerFunctions[name] = f
 }
 
-func createFeedFollow(s *state, feed database.Feed) error {
-	currentUser, err := s.db.GetUser(context.Background(), s.cfg.CurrentUserName)
-	if err != nil {
-		return err
-	}
+func createFeedFollow(s *state, feed database.Feed, user database.User) error {
 	params := database.CreateFeedFollowParams{
 		ID:        uuid.New(),
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
-		UserID:    currentUser.ID,
+		UserID:    user.ID,
 		FeedID:    feed.ID,
 	}
 	row, err := s.db.CreateFeedFollow(context.Background(), params)
@@ -140,13 +136,9 @@ func handlerFeeds(s *state, cmd command) error {
 	return nil
 }
 
-func handlerAddFeed(s *state, cmd command) error {
+func handlerAddFeed(s *state, cmd command, user database.User) error {
 	if len(cmd.args) < 2 {
 		return fmt.Errorf("the 'addfeed' handler takes two arguments, name and url")
-	}
-	currentUser, err := s.db.GetUser(context.Background(), s.cfg.CurrentUserName)
-	if err != nil {
-		return err
 	}
 
 	newFeed := database.CreateFeedParams{
@@ -155,14 +147,14 @@ func handlerAddFeed(s *state, cmd command) error {
 		UpdatedAt: time.Now(),
 		Name:      cmd.args[0],
 		Url:       cmd.args[1],
-		UserID:    currentUser.ID,
+		UserID:    user.ID,
 	}
 	f, err := s.db.CreateFeed(context.Background(), newFeed)
 	if err != nil {
 		return err
 	}
 	fmt.Printf("new feed added: %v", f)
-	err = createFeedFollow(s, f)
+	err = createFeedFollow(s, f, user)
 	if err != nil {
 		return err
 	}
@@ -249,7 +241,7 @@ func handlerLogin(s *state, cmd command) error {
 	return nil
 }
 
-func handlerFollow(s *state, cmd command) error {
+func handlerFollow(s *state, cmd command, user database.User) error {
 	if len(cmd.args) != 1 {
 		return fmt.Errorf("the 'follow' handler expects a single argument, the url")
 	}
@@ -258,22 +250,28 @@ func handlerFollow(s *state, cmd command) error {
 	if err != nil {
 		return err
 	}
-	err = createFeedFollow(s, feed)
+	err = createFeedFollow(s, feed, user)
 	if err != nil {
 		return err
 	}
 	return nil
 }
 
-func handlerFollowing(s *state, cmd command) error {
+func handlerFollowing(s *state, cmd command, user database.User) error {
 	if len(cmd.args) != 0 {
 		return fmt.Errorf("the 'following' command accepts no arguments")
 	}
-	currentUser, err := s.db.GetUser(context.Background(), s.cfg.CurrentUserName)
+	feeds, err := s.db.GetFeedFollowsForUser(context.Background(), user.ID)
 	if err != nil {
 		return err
 	}
-	feeds, err := s.db.GetFeedFollowsForUser(context.Background(), currentUser.ID)
+	fmt.Printf("user %s is currently following:\n", user.Name)
+	for _, f := range feeds {
+		fmt.Printf("%s\n", f.Name)
+	}
+	return nil
+}
+
 	if err != nil {
 		return err
 	}
@@ -300,10 +298,10 @@ func main() {
 	cmds.register("reset", handlerReset)
 	cmds.register("users", handlerListUsers)
 	cmds.register("agg", handlerAgg)
-	cmds.register("addfeed", handlerAddFeed)
+	cmds.register("addfeed", middlewareLoggedIn(handlerAddFeed))
 	cmds.register("feeds", handlerFeeds)
-	cmds.register("follow", handlerFollow)
-	cmds.register("following", handlerFollowing)
+	cmds.register("follow", middlewareLoggedIn(handlerFollow))
+	cmds.register("following", middlewareLoggedIn(handlerFollowing))
 
 	if len(os.Args) < 2 {
 		fmt.Fprintln(os.Stderr, "error: not enough arguments")
