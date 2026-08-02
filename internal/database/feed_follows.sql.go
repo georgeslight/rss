@@ -71,6 +71,22 @@ func (q *Queries) CreateFeedFollow(ctx context.Context, arg CreateFeedFollowPara
 	return i, err
 }
 
+const deleteFeedFollowByUserAndFeedID = `-- name: DeleteFeedFollowByUserAndFeedID :exec
+DELETE FROM feed_follows
+WHERE user_id = $1
+AND feed_id = $2
+`
+
+type DeleteFeedFollowByUserAndFeedIDParams struct {
+	UserID uuid.UUID
+	FeedID uuid.UUID
+}
+
+func (q *Queries) DeleteFeedFollowByUserAndFeedID(ctx context.Context, arg DeleteFeedFollowByUserAndFeedIDParams) error {
+	_, err := q.db.ExecContext(ctx, deleteFeedFollowByUserAndFeedID, arg.UserID, arg.FeedID)
+	return err
+}
+
 const getFeedFollowsForUser = `-- name: GetFeedFollowsForUser :many
 SELECT f.id, f.created_at, f.updated_at, f.name, f.url, f.user_id FROM feed_follows ff
 INNER JOIN feeds f ON ff.feed_id = f.id

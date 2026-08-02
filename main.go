@@ -78,7 +78,6 @@ func createFeedFollow(s *state, feed database.Feed, user database.User) error {
 	return nil
 }
 
-
 func fetchFeed(ctx context.Context, feedURL string) (*RSSFeed, error) {
 	req, err := http.NewRequestWithContext(ctx, "GET", feedURL, nil)
 	if err != nil {
@@ -272,13 +271,24 @@ func handlerFollowing(s *state, cmd command, user database.User) error {
 	return nil
 }
 
+func handlerUnfollow(s *state, cmd command, user database.User) error {
+	if len(cmd.args) != 1 {
+		return fmt.Errorf("the 'unfollow' command accepts only 1 argument, the url")
+	}
+	in := cmd.args[0]
+	feed, err := s.db.GetFeedByURL(context.Background(), in)
 	if err != nil {
 		return err
 	}
-	fmt.Printf("user %s is currently following:\n", currentUser.Name)
-	for _, f := range feeds {
-		fmt.Printf("%s\n", f.Name)
+	params := database.DeleteFeedFollowByUserAndFeedIDParams{
+		UserID: user.ID,
+		FeedID: feed.ID,
 	}
+	err = s.db.DeleteFeedFollowByUserAndFeedID(context.Background(), params)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("user: %s succesfully unfollowed feed: %s\n", user.Name, feed.Url)
 	return nil
 }
 
@@ -302,6 +312,7 @@ func main() {
 	cmds.register("feeds", handlerFeeds)
 	cmds.register("follow", middlewareLoggedIn(handlerFollow))
 	cmds.register("following", middlewareLoggedIn(handlerFollowing))
+	cmds.register("unfollow", middlewareLoggedIn(handlerUnfollow))
 
 	if len(os.Args) < 2 {
 		fmt.Fprintln(os.Stderr, "error: not enough arguments")
