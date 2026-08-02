@@ -7,7 +7,10 @@ CREATE TABLE feeds (
     url VARCHAR UNIQUE NOT NULL,
     user_id UUID NOT NULL,
     CONSTRAINT fk_feeds_users
-        FOREIGN KEY (id)
+        FOREIGN KEY (user_id)
         REFERENCES users (id)
         ON DELETE CASCADE
 );
+--
+-- +goose Down
+DROP table feeds;

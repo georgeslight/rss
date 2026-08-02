@@ -100,8 +100,27 @@ func unescapeFeed(feed *RSSFeed) *RSSFeed {
 	return feed
 }
 
+func handlerFeeds(s *state, cmd command) error {
+	if len(cmd.args) != 0 {
+		return fmt.Errorf("the 'feeds' handler takes no arguments")
+	}
+	feeds, err := s.db.GetFeeds(context.Background())
+	if err != nil {
+		return fmt.Errorf("error fetching feeds: %w", err)
+	}
+
+	for _, f := range feeds {
+		user, err := s.db.GetUserByID(context.Background(), f.UserID)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("feed: %s url: %s user name: %s\n", f.Name, f.Url, user.Name)
+	}
+	return nil
+}
+
 func handlerAddFeed(s *state, cmd command) error {
-	if len(cmd.args) != 2 {
+	if len(cmd.args) < 2 {
 		return fmt.Errorf("the 'addfeed' handler takes two arguments, name and url")
 	}
 	currentUser, err := s.db.GetUser(context.Background(), s.cfg.CurrentUserName)
@@ -117,7 +136,11 @@ func handlerAddFeed(s *state, cmd command) error {
 		Url:       cmd.args[1],
 		UserID:    currentUser.ID,
 	}
-	s.db.CreateFeed(context.Background(), newFeed)
+	f, err := s.db.CreateFeed(context.Background(), newFeed)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("new feed added: %v", f)
 	return nil
 }
 
@@ -218,6 +241,7 @@ func main() {
 	cmds.register("users", handlerListUsers)
 	cmds.register("agg", handlerAgg)
 	cmds.register("addfeed", handlerAddFeed)
+	cmds.register("feeds", handlerFeeds)
 
 	if len(os.Args) < 2 {
 		fmt.Fprintln(os.Stderr, "error: not enough arguments")
