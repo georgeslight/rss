@@ -15,3 +15,6 @@ CREATE TABLE feed_follows (
         ON DELETE CASCADE,
     UNIQUE (user_id, feed_id)
 );
+
+-- +goose Down
+DROP table feed_follows;
