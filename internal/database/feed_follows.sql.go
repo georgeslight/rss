@@ -88,7 +88,7 @@ func (q *Queries) DeleteFeedFollowByUserAndFeedID(ctx context.Context, arg Delet
 }
 
 const getFeedFollowsForUser = `-- name: GetFeedFollowsForUser :many
-SELECT f.id, f.created_at, f.updated_at, f.name, f.url, f.user_id FROM feed_follows ff
+SELECT f.id, f.created_at, f.updated_at, f.name, f.url, f.user_id, f.last_fetched_at FROM feed_follows ff
 INNER JOIN feeds f ON ff.feed_id = f.id
 WHERE ff.user_id = $1
 `
@@ -109,6 +109,7 @@ func (q *Queries) GetFeedFollowsForUser(ctx context.Context, userID uuid.UUID) (
 			&i.Name,
 			&i.Url,
 			&i.UserID,
+			&i.LastFetchedAt,
 		); err != nil {
 			return nil, err
 		}

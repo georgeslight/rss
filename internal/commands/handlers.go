@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"codeberg.org/ligeros/rss/internal/database"
-	feed "codeberg.org/ligeros/rss/internal/rss"
 	"github.com/google/uuid"
 )
 
@@ -55,17 +54,20 @@ func HandlerAddFeed(s *State, cmd Command, user database.User) error {
 }
 
 func HandlerAgg(s *State, cmd Command) error {
-	if len(cmd.Args) != 0 {
-		return fmt.Errorf("the 'agg' handler does not accepts arguments")
+	if len(cmd.Args) != 1 {
+		return fmt.Errorf("the 'agg' command accepts only 1 argument: 'time_between_reqs'")
 	}
-	in := "https://www.wagslane.dev/index.xml"
+	in := cmd.Args[0]
 
-	feed, err := feed.FetchFeed(context.Background(), in)
+	duration, err := time.ParseDuration(in)
 	if err != nil {
-		return err
+		return fmt.Errorf("error parsing duration: %w\n", err)
 	}
-	fmt.Printf("%v", feed)
-	return nil
+	ticker := time.NewTicker(duration)
+	fmt.Printf("Collecting feeds every %v\n", duration)
+	for ; ; <-ticker.C {
+		ScrapeFeeds(s)
+	}
 }
 
 func HandlerListUsers(s *State, cmd Command) error {
