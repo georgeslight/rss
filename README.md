@@ -1,8 +1,12 @@
 # RSS
 
-A command-line RSS feed aggregator. It scrapes RSS and Atom feeds you follow,
-stores every post in Postgres, and lets you read the latest posts right in your
-terminal.
+A simple RSS feed aggregator to practice Go and get a deeper understanding of
+command-line apps, sqlc, and how feeds work.
+
+## Purpose
+
+This repo exists for me to practice Go and deepen my understanding of sqlc,
+migrations, CLI tools, and how RSS/Atom feeds really work.
 
 ## Requirements
 
