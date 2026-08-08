@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"os/exec"
+	"runtime"
 	"strconv"
 	"time"
 
@@ -160,14 +162,55 @@ func HandlerBrowse(s *State, cmd Command, user database.User) error {
 	if err != nil {
 		return fmt.Errorf("error fetching posts: %w", err)
 	}
-	for _, p := range posts {
+	for i, p := range posts {
 		publishedAt := "unknown"
 		if p.PublishedAt.Valid {
 			publishedAt = p.PublishedAt.Time.Format(time.RFC1123)
 		}
-		fmt.Printf("* %s\n  url: %s\n  published: %s\n", p.Title, p.Url, publishedAt)
+		fmt.Printf("%d. %s\n   url: %s\n   published: %s\n", i+1, p.Title, p.Url, publishedAt)
 	}
 	return nil
+}
+
+func HandlerRead(s *State, cmd Command, user database.User) error {
+	if len(cmd.Args) != 1 {
+		return fmt.Errorf("the 'read' command accepts exactly one argument, the post number from 'browse'")
+	}
+	n, err := strconv.Atoi(cmd.Args[0])
+	if err != nil || n < 1 {
+		return fmt.Errorf("invalid post number: %s", cmd.Args[0])
+	}
+
+	posts, err := s.Db.GetPostsByUserID(context.Background(), database.GetPostsByUserIDParams{
+		UserID: user.ID,
+		Limit:  int32(n),
+	})
+	if err != nil {
+		return fmt.Errorf("error fetching posts: %w", err)
+	}
+	if n > len(posts) {
+		return fmt.Errorf("post %d not found: you only have %d posts", n, len(posts))
+	}
+
+	post := posts[n-1]
+	if err := openURL(post.Url); err != nil {
+		return fmt.Errorf("error opening %s: %w", post.Url, err)
+	}
+	fmt.Printf("opening %s\n", post.Url)
+	return nil
+}
+
+func openURL(url string) error {
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "darwin":
+		cmd = exec.Command("open", url)
+	case "windows":
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
+	default:
+		cmd = exec.Command("xdg-open", url)
+	}
+	return cmd.Start()
 }
 
 func HandlerFollow(s *State, cmd Command, user database.User) error {

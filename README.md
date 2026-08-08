@@ -87,11 +87,18 @@ Collect posts. `agg` runs forever, scraping a feed every time interval:
 rss agg 1m
 ```
 
-Browse the latest posts from the feeds you follow (limit defaults to 2):
+Browse the latest posts from the feeds you follow (limit defaults to 2, posts are
+numbered):
 
 ```bash
 rss browse
 rss browse 10
+```
+
+Open a post's URL in your browser using its number from `browse`:
+
+```bash
+rss read 3
 ```
 
 Other commands: `users` (list users), `reset` (wipe all users).
@@ -111,6 +118,7 @@ Other commands: `users` (list users), `reset` (wipe all users).
 | `unfollow`  | `<url>`               | Stop following a feed                         |
 | `agg`       | `<time_between_reqs>` | Scrape feeds on a timer (e.g. `1m`, `30s`)    |
 | `browse`    | `[limit]`             | Show recent posts from your feeds (default 2) |
+| `read`      | `<number>`            | Open a post's URL in your browser             |
 
 ## Project layout
 
