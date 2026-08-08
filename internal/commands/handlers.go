@@ -3,6 +3,8 @@ package commands
 import (
 	"context"
 	"fmt"
+	"log"
+	"strconv"
 	"time"
 
 	"codeberg.org/ligeros/rss/internal/database"
@@ -66,7 +68,9 @@ func HandlerAgg(s *State, cmd Command) error {
 	ticker := time.NewTicker(duration)
 	fmt.Printf("Collecting feeds every %v\n", duration)
 	for ; ; <-ticker.C {
-		ScrapeFeeds(s)
+		if err := ScrapeFeeds(s); err != nil {
+			log.Printf("error scraping feeds: %v", err)
+		}
 	}
 }
 
@@ -133,6 +137,36 @@ func HandlerLogin(s *State, cmd Command) error {
 		return fmt.Errorf("error login user %s: %w", in, err)
 	}
 	fmt.Printf("user set to %s\n", in)
+	return nil
+}
+
+func HandlerBrowse(s *State, cmd Command, user database.User) error {
+	limit := 2
+	if len(cmd.Args) > 1 {
+		return fmt.Errorf("the 'browse' command accepts at most one argument, the limit")
+	}
+	if len(cmd.Args) == 1 {
+		n, err := strconv.Atoi(cmd.Args[0])
+		if err != nil {
+			return fmt.Errorf("invalid limit: %s", cmd.Args[0])
+		}
+		limit = n
+	}
+
+	posts, err := s.Db.GetPostsByUserID(context.Background(), database.GetPostsByUserIDParams{
+		UserID: user.ID,
+		Limit:  int32(limit),
+	})
+	if err != nil {
+		return fmt.Errorf("error fetching posts: %w", err)
+	}
+	for _, p := range posts {
+		publishedAt := "unknown"
+		if p.PublishedAt.Valid {
+			publishedAt = p.PublishedAt.Time.Format(time.RFC1123)
+		}
+		fmt.Printf("* %s\n  url: %s\n  published: %s\n", p.Title, p.Url, publishedAt)
+	}
 	return nil
 }
 
