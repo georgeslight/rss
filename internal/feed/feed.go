@@ -65,7 +65,7 @@ func FetchFeed(ctx context.Context, feedURL string) (*Feed, error) {
 		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/xml")
-	req.Header.Set("User-Agent", "gator")
+	req.Header.Set("User-Agent", "rss")
 	client := http.Client{}
 	res, err := client.Do(req)
 	if err != nil {
