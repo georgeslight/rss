@@ -10,15 +10,15 @@ migrations, CLI tools, and how RSS/Atom feeds really work.
 
 ## Requirements
 
-- **Go 1.26.3 or newer**: to build and run the CLI.
-- **Postgres**: the program stores everything (users, feeds, follows, posts) in
+- **Go 1.26.3 or newer** to build and run the CLI.
+- **Postgres** the program stores everything (users, feeds, follows, posts) in
   a local Postgres database. You'll need a running server and a database for the
   app.
 
 Optional, for development:
 
-- **goose**: runs the SQL migrations in `sql/schema`.
-- **sqlc**: regenerates the Go code in `internal/database` from the SQL in
+- **goose** runs the SQL migrations in `sql/schema`.
+- **sqlc** regenerates the Go code in `internal/database` from the SQL in
   `sql/queries`.
 
 ## Installation
