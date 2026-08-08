@@ -10,14 +10,15 @@ migrations, CLI tools, and how RSS/Atom feeds really work.
 
 ## Requirements
 
-- **Go 1.26.3 or newer** — to build and run the CLI.
-- **Postgres** — the program stores everything (users, feeds, follows, posts) in a
-  local Postgres database. You'll need a running server and a database for the app.
+- **Go 1.26.3 or newer**: to build and run the CLI.
+- **Postgres**: the program stores everything (users, feeds, follows, posts) in
+  a local Postgres database. You'll need a running server and a database for the
+  app.
 
 Optional, for development:
 
-- **goose** — runs the SQL migrations in `sql/schema`.
-- **sqlc** — regenerates the Go code in `internal/database` from the SQL in
+- **goose**: runs the SQL migrations in `sql/schema`.
+- **sqlc**: regenerates the Go code in `internal/database` from the SQL in
   `sql/queries`.
 
 ## Installation
@@ -28,8 +29,8 @@ Install the CLI with `go install`:
 go install codeberg.org/ligeros/rss@latest
 ```
 
-This builds the binary from the module path and drops it into `$(go env GOPATH)/bin`
-as `rss`.
+This builds the binary from the module path and drops it into
+`$(go env GOPATH)/bin` as `rss`.
 
 Make sure `$(go env GOPATH)/bin` is on your `PATH`, then verify it works:
 
@@ -97,19 +98,19 @@ Other commands: `users` (list users), `reset` (wipe all users).
 
 ## Commands
 
-| Command       | Arguments                     | Description                                  |
-| ------------- | ----------------------------- | -------------------------------------------- |
-| `register`    | `<name>`                      | Create a new user                            |
-| `login`       | `<name>`                      | Switch the current user                      |
-| `users`       | —                             | List all users                               |
-| `reset`       | —                             | Delete all users                             |
-| `addfeed`     | `<name> <url>`                | Create a feed and follow it                  |
-| `feeds`       | —                             | List all feeds                               |
-| `follow`      | `<url>`                       | Follow a feed                                |
-| `following`   | —                             | List the feeds you follow                    |
-| `unfollow`    | `<url>`                       | Stop following a feed                        |
-| `agg`         | `<time_between_reqs>`         | Scrape feeds on a timer (e.g. `1m`, `30s`)   |
-| `browse`      | `[limit]`                     | Show recent posts from your feeds (default 2)|
+| Command     | Arguments             | Description                                   |
+| ----------- | --------------------- | --------------------------------------------- |
+| `register`  | `<name>`              | Create a new user                             |
+| `login`     | `<name>`              | Switch the current user                       |
+| `users`     | —                     | List all users                                |
+| `reset`     | —                     | Delete all users                              |
+| `addfeed`   | `<name> <url>`        | Create a feed and follow it                   |
+| `feeds`     | —                     | List all feeds                                |
+| `follow`    | `<url>`               | Follow a feed                                 |
+| `following` | —                     | List the feeds you follow                     |
+| `unfollow`  | `<url>`               | Stop following a feed                         |
+| `agg`       | `<time_between_reqs>` | Scrape feeds on a timer (e.g. `1m`, `30s`)    |
+| `browse`    | `[limit]`             | Show recent posts from your feeds (default 2) |
 
 ## Project layout
 
